@@ -9,7 +9,7 @@ Uso:
     python3 proxy.py
 
 Después reescribe las URLs del m3u8 para apuntar a:
-    http://127.0.0.1:8080/proxy?url=<URL_ENCODED>
+    http://127.0.0.1:8080/proxy/?url=<URL_ENCODED>
 
 Este proxy añade automáticamente:
 - Sec-Fetch-Site
@@ -34,11 +34,11 @@ from urllib.parse import (
 
 )#Fin del import del paquete URL
 from yarl import URL
-from LoggerMod import Logger
 import re
 import asyncio  
 import uvloop
 import socket
+from LoggerMod import Logger
        
 ##############################################################################################
 #
@@ -47,16 +47,15 @@ import socket
 ##############################################################################################
 HOST="127.0.0.1"
 PORT=8080
-REFERER="https://animeav1.uns.bio/"
+REFERER=
 MAX_REINTENTOS = 3
 RETARDO_REINTENTO = 4
-#REFERER="https://ev-h.phncdn.com/hls/c6251/videos/202607/30/57207305/720P_4000K_57207305.mp4/"
 
 HEADERS={
 
     "User-Agent":"Mozilla/5.0",
     "Sec-Fetch-Site":"same-origin",
-    #"Referer": f"{REFERER}",
+    "Referer": "https://animeav1.uns.bio/",
     #"Origin":"https://player.zilla-networks.com",
     #"Host": "p19-ad-site-sign-sg.tiktokcdn.com",
     "Accept": "*/*",
@@ -84,6 +83,13 @@ URI_RE=re.compile(
 SECUENCIA = bytes.fromhex("49 45 4e 44 ae 42 60 82 47 40") #Secuencia binaria que identifica cuando un servidor CDN está enviando video enmascarado de PNG
 TAM_BUFFER = 200 # Max size of buffer in which the binary secuensce could be found.
 session=None
+
+
+####################################################################################
+#
+#   Configuración principal de los logs.
+#
+####################################################################################
 
 class ConnectorDiagnostico(TCPConnector):
     def __init__(
@@ -163,7 +169,7 @@ def proxy_url(original_url):
     Convierte
         https://....
     en
-        http://127.0.0.1:8080/proxy?url=....
+        http://127.0.0.1:8080/proxy/?url=....
     """
     s_url_no_sig = None
     s_signa = ""
@@ -442,7 +448,7 @@ async def proxy(request):
             # End of block try that catches client disconnections
             except (ClientConnectionResetError, ConnectionResetError):
 
-                Logger.warning("El cliente es un pendejo que se desconectó antes. Cancelando descarga de datos...")
+                Logger.warning("Client application cancelled the download stream...")
                 return
 
             await stream.write_eof()
@@ -486,13 +492,13 @@ async def fn_encode_http( request ):
     except KeyError as ex:
 
         Logger.exception(f"El request realizado no contiene el query parameter 'url' necesario para realizar la llamada al servidor externo.\n")
-        return web.Response(text="Valió verga el request", content_type="text/plain", status=418)
+        return web.Response(text="No key parameter 'url'.", content_type="text/plain", status=418)
 
     #End of except block that capture requests that do not have a required query parameter
     except Exception as ex:
 
         Logger.exception(f"El request realizado a la URL '{url}' ha fallado.\n")
-        return web.Response(text="Valió verga el request", content_type="text/plain", status=500)
+        return web.Response(text="The request has failed. See the logs for info.", content_type="text/plain", status=500)
 
     # Fin del bloque except que captura la mayoría de las excepsiones.
 # End of fn_encode_http function

@@ -16,7 +16,6 @@
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Endpoints](#endpoints)
-- [Using it with a player](#using-it-with-a-player)
 - [Project structure](#project-structure)
 - [Logs](#logs)
 - [Contributing](#contributing)
@@ -28,8 +27,8 @@
 
 ```
 ┌──────────────┐        ┌──────────────────────────────┐        ┌──────────────┐
-│  Media player │ ─────▶ │   Proxy-Server (127.0.0.1)   │ ─────▶ │   HLS CDN    │
-│  (VLC, mpv…) │        │   aiohttp + uvloop           │        │  (upstream)  │
+│ Req. tool    │ ─────▶ │   Proxy-Server (127.0.0.1)   │ ─────▶ │   HLS CDN    │
+│(ffmpeg,mpv…) │        │   aiohttp + uvloop           │        │  (upstream)  │
 └──────────────┘        └──────────────────────────────┘        └──────────────┘
                                    │
         1. rewrites .m3u8: every segment URL now points back at the proxy
@@ -49,12 +48,10 @@
 
 ## Requirements
 
-- **Python** 3.8+
+- **Python** 3.1+
 - **aiohttp** — web server and HTTP client
 - **uvloop** — fast event loop (Linux/macOS)
-- **backports.zstd** — compression support
-
-> **[Placeholder]: confirm `backports.zstd` is still needed — I couldn't find it imported in `Proxy2.py`. If it's not used, drop it from the install step.**
+- **backports.zstd** — compression support. In case of Accept header with bzip value.
 
 ---
 
@@ -88,7 +85,6 @@ Configuration lives at the top of `Proxy2.py`:
 |----------------------|-----------------------------|-------------|
 | `HOST`               | `127.0.0.1`                 | Interface the proxy binds to. Keep `127.0.0.1` unless you know why you're opening it to the network. |
 | `PORT`               | `8080`                      | Port the proxy listens on. |
-| `REFERER`            | `https://animeav1.uns.bio/` | Base referer; adjust to the site whose streams you're playing. |
 | `HEADERS`            | (see source)                | Headers attached to every upstream request. Uncomment/add `Referer`, `Origin`, `Host`, etc. per target site. |
 | `MAX_REINTENTOS`     | `3`                         | Max retry attempts on 403/429/5xx responses. |
 | `RETARDO_REINTENTO`  | `4` (seconds)               | Base wait between retries; overridden by `Retry-After` when present. |
@@ -105,13 +101,13 @@ Configuration lives at the top of `Proxy2.py`:
 
 | Endpoint | Purpose |
 |----------|---------|
-| `GET /proxy?url=<urlencoded>` | Fetches the given URL upstream with the configured headers. `.m3u8` responses are rewritten so all segment URLs route back through the proxy; other responses are streamed through (with junk-byte stripping). Signature query parameters (e.g. `...&signature=...`) are preserved verbatim. |
+| `GET /proxy/?url=<urlencoded>` | Fetches the given URL upstream with the configured headers. `.m3u8` responses are rewritten so all segment URLs route back through the proxy; other responses are streamed through (with junk-byte stripping). Signature query parameters (e.g. `...&signature=...`) are preserved verbatim. |
 | `GET /encode?url=<raw-url>` | Utility: given an original URL, returns the already-encoded proxy URL (`http://127.0.0.1:8080/proxy/?url=...`) you can paste into your player. |
 
 ### Examples
 
 ```bash
-# Get a rewritten playlist URL for your player
+# Get a rewritten m3u8 file URL for your tool with this
 curl "http://127.0.0.1:8080/encode?url=https://example.com/path/video.m3u8?token=abc123"
 
 # Or hit the proxy directly
@@ -136,9 +132,6 @@ curl "http://127.0.0.1:8080/proxy/?url=https%3A%2F%2Fexample.com%2Fpath%2Fvideo.
 
 - Errors from malformed requests return **HTTP 418** (missing `url` param) or **500** (upstream failure).
 - Logs are verbose by design — useful for debugging header issues, but review them before sharing screenshots (they contain full upstream URLs, which may embed signed tokens).
-
-> [!TIP]
-> If `LoggerMod` writes to a file, add it (and any local state) to a `.gitignore`.
 
 ---
 
