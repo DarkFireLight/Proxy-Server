@@ -42,7 +42,8 @@
 3. Segment requests then arrive back at the proxy, which streams them through — retrying on `403/429/500/502/503/504` (up to `MAX_REINTENTOS` attempts, waiting `Retry-After` when the CDN sends one).
 4. On the first 200 bytes of a segment the proxy looks for a binary signature that identifies streams masked with a fake PNG header, and skips those junk bytes before handing data to the player.
 
-> *[Placeholder: add a short GIF or a terminal capture here showing a playlist request being rewritten. Ten seconds of log output saying "request → 200 OK, playlist rewritten" sells the project better than any paragraph.]*
+<img width="480" height="270" alt="ProxyServer" src="https://github.com/user-attachments/assets/dd377213-5f8f-4ba2-b7c3-defb284c2bcd" />
+
 
 ---
 
